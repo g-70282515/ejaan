@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Permainan Ejaan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap');
+        body {
+            font-family: 'Poppins', sans-serif;
+        }
+        .bounce-in {
+            animation: bounceIn 0.6s ease-out;
+        }
+        @keyframes bounceIn {
+            0% { transform: scale(0.3); opacity: 0; }
+            50% { transform: scale(1.05); }
+            70% { transform: scale(0.9); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .shake {
+            animation: shake 0.5s ease-in-out;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        .pulse-success {
+            animation: pulseSuccess 0.6s ease-in-out;
+        }
+        @keyframes pulseSuccess {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); background-color: #10b981; }
+            100% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-purple-400 via-pink-500 to-red-500 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-4xl md:text-6xl font-bold text-white mb-4 drop-shadow-lg">🎯 Permainan Ejaan</h1>
+            <p class="text-xl text-white/90 font-medium">Ejakan perkataan dengan betul dan capai skor tertinggi!</p>
+        </div>
+
+        <!-- Game Stats -->
+        <div class="flex justify-center gap-6 mb-8">
+            <div class="bg-white/20 backdrop-blur-sm rounded-xl px-6 py-3 text-center">
+                <div class="text-2xl font-bold text-white" id="score">0</div>
+                <div class="text-sm text-white/80">Markah</div>
+            </div>
+            <div class="bg-white/20 backdrop-blur-sm rounded-xl px-6 py-3 text-center">
+                <div class="text-2xl font-bold text-white" id="level">1</div>
+                <div class="text-sm text-white/80">Tahap</div>
+            </div>
+            <div class="bg-white/20 backdrop-blur-sm rounded-xl px-6 py-3 text-center">
+                <div class="text-2xl font-bold text-white" id="lives">❤️❤️❤️</div>
+                <div class="text-sm text-white/80">Nyawa</div>
+            </div>
+        </div>
+
+        <!-- Game Area -->
+        <div class="max-w-2xl mx-auto">
+            <!-- Word Display -->
+            <div class="bg-white rounded-2xl shadow-2xl p-8 mb-6 text-center">
+                <div class="mb-6">
+                    <div class="text-6xl mb-4" id="wordEmoji">🍎</div>
+                    <div class="text-2xl font-semibold text-gray-700 mb-2">Ejakan perkataan ini:</div>
+                    <div class="text-4xl font-bold text-purple-600" id="wordDisplay">EPAL</div>
+                </div>
+                
+                <!-- Audio Button -->
+                <button onclick="speakWord()" class="bg-blue-500 hover:bg-blue-600 text-white px-6 py-3 rounded-full font-semibold transition-all duration-200 transform hover:scale-105 mb-6">
+                    🔊 Dengar Perkataan
+                </button>
+
+                <!-- Input Area -->
+                <div class="mb-6">
+                    <input type="text" id="userInput" placeholder="Taip ejaan di sini..." 
+                           class="w-full text-2xl text-center border-3 border-purple-300 rounded-xl px-4 py-3 focus:border-purple-500 focus:outline-none transition-all duration-200"
+                           onkeypress="handleKeyPress(event)">
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex gap-4 justify-center">
+                    <button onclick="checkAnswer()" class="bg-green-500 hover:bg-green-600 text-white px-8 py-3 rounded-xl font-semibold transition-all duration-200 transform hover:scale-105">
+                        ✓ Semak
+                    </button>
+                    <button onclick="skipWord()" class="bg-yellow-500 hover:bg-yellow-600 text-white px-8 py-3 rounded-xl font-semibold transition-all duration-200 transform hover:scale-105">
+                        ⏭️ Langkau
+                    </button>
+                </div>
+            </div>
+
+            <!-- Feedback Area -->
+            <div id="feedback" class="text-center mb-6 h-16 flex items-center justify-center">
+                <!-- Feedback messages will appear here -->
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="bg-white/20 rounded-full h-4 mb-6">
+                <div id="progressBar" class="bg-yellow-400 h-4 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Game Over Modal -->
+    <div id="gameOverModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden items-center justify-center z-50">
+        <div class="bg-white rounded-2xl p-8 max-w-md mx-4 text-center bounce-in">
+            <div class="text-6xl mb-4">🎉</div>
+            <h2 class="text-3xl font-bold text-gray-800 mb-4">Permainan Tamat!</h2>
+            <div class="text-xl text-gray-600 mb-6">
+                Markah Akhir: <span id="finalScore" class="font-bold text-purple-600">0</span><br>
+                Tahap Dicapai: <span id="finalLevel" class="font-bold text-purple-600">1</span>
+            </div>
+            <button onclick="restartGame()" class="bg-purple-500 hover:bg-purple-600 text-white px-8 py-3 rounded-xl font-semibold transition-all duration-200 transform hover:scale-105">
+                🔄 Main Semula
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Game data
+        const words = [
+            {word: "EPAL", emoji: "🍎", audio: "epal"},
+            {word: "BUKU", emoji: "📚", audio: "buku"},
+            {word: "KUCING", emoji: "🐱", audio: "kucing"},
+            {word: "RUMAH", emoji: "🏠", audio: "rumah"},
+            {word: "KERETA", emoji: "🚗", audio: "kereta"},
+            {word: "BUNGA", emoji: "🌸", audio: "bunga"},
+            {word: "MATAHARI", emoji: "☀️", audio: "matahari"},
+            {word: "SEKOLAH", emoji: "🏫", audio: "sekolah"},
+            {word: "KOMPUTER", emoji: "💻", audio: "komputer"},
+            {word: "KAPAL", emoji: "✈️", audio: "kapal"},
+            {word: "GAJAH", emoji: "🐘", audio: "gajah"},
+            {word: "PIZZA", emoji: "🍕", audio: "pizza"},
+            {word: "BASIKAL", emoji: "🚲", audio: "basikal"},
+            {word: "PANTAI", emoji: "🏖️", audio: "pantai"},
+            {word: "GUNUNG", emoji: "⛰️", audio: "gunung"}
+        ];
+
+        // Game state
+        let currentWordIndex = 0;
+        let score = 0;
+        let level = 1;
+        let lives = 3;
+        let wordsInLevel = 0;
+        let correctAnswers = 0;
+
+        // Initialize game
+        function initGame() {
+            shuffleWords();
+            displayWord();
+            updateUI();
+        }
+
+        function shuffleWords() {
+            for (let i = words.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [words[i], words[j]] = [words[j], words[i]];
+            }
+        }
+
+        function displayWord() {
+            const currentWord = words[currentWordIndex];
+            document.getElementById('wordDisplay').textContent = currentWord.word;
+            document.getElementById('wordEmoji').textContent = currentWord.emoji;
+            document.getElementById('userInput').value = '';
+            document.getElementById('userInput').focus();
+            
+            // Update progress bar
+            const progress = ((wordsInLevel % 5) / 5) * 100;
+            document.getElementById('progressBar').style.width = progress + '%';
+        }
+
+        function updateUI() {
+            document.getElementById('score').textContent = score;
+            document.getElementById('level').textContent = level;
+            
+            // Update lives display
+            const heartsDisplay = '❤️'.repeat(lives) + '🤍'.repeat(3 - lives);
+            document.getElementById('lives').textContent = heartsDisplay;
+        }
+
+        function speakWord() {
+            const currentWord = words[currentWordIndex];
+            if ('speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance(currentWord.word);
+                utterance.lang = 'id-ID';
+                utterance.rate = 0.7;
+                speechSynthesis.speak(utterance);
+            }
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                checkAnswer();
+            }
+        }
+
+        function checkAnswer() {
+            const userAnswer = document.getElementById('userInput').value.toUpperCase().trim();
+            const correctAnswer = words[currentWordIndex].word;
+            const feedbackDiv = document.getElementById('feedback');
+
+            if (userAnswer === correctAnswer) {
+                // Correct answer
+                score += level * 10;
+                correctAnswers++;
+                wordsInLevel++;
+                
+                feedbackDiv.innerHTML = `
+                    <div class="bg-green-500 text-white px-6 py-3 rounded-xl font-semibold bounce-in">
+                        🎉 Betul! +${level * 10} markah
+                    </div>
+                `;
+                
+                // Check for level up
+                if (wordsInLevel % 5 === 0) {
+                    level++;
+                    feedbackDiv.innerHTML += `
+                        <div class="bg-purple-500 text-white px-6 py-3 rounded-xl font-semibold mt-2 bounce-in">
+                            🆙 Naik Tahap! Tahap ${level}
+                        </div>
+                    `;
+                }
+                
+                setTimeout(nextWord, 1500);
+            } else {
+                // Wrong answer
+                lives--;
+                feedbackDiv.innerHTML = `
+                    <div class="bg-red-500 text-white px-6 py-3 rounded-xl font-semibold shake">
+                        ❌ Salah! Jawapan: ${correctAnswer}
+                    </div>
+                `;
+                
+                if (lives <= 0) {
+                    setTimeout(gameOver, 1500);
+                } else {
+                    setTimeout(nextWord, 2000);
+                }
+            }
+            
+            updateUI();
+        }
+
+        function skipWord() {
+            const feedbackDiv = document.getElementById('feedback');
+            feedbackDiv.innerHTML = `
+                <div class="bg-yellow-500 text-white px-6 py-3 rounded-xl font-semibold">
+                    ⏭️ Dilangkau! Jawapan: ${words[currentWordIndex].word}
+                </div>
+            `;
+            
+            setTimeout(nextWord, 1500);
+        }
+
+        function nextWord() {
+            currentWordIndex = (currentWordIndex + 1) % words.length;
+            if (currentWordIndex === 0) {
+                shuffleWords();
+            }
+            
+            document.getElementById('feedback').innerHTML = '';
+            displayWord();
+        }
+
+        function gameOver() {
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('finalLevel').textContent = level;
+            document.getElementById('gameOverModal').classList.remove('hidden');
+            document.getElementById('gameOverModal').classList.add('flex');
+        }
+
+        function restartGame() {
+            // Reset game state
+            currentWordIndex = 0;
+            score = 0;
+            level = 1;
+            lives = 3;
+            wordsInLevel = 0;
+            correctAnswers = 0;
+            
+            // Hide modal
+            document.getElementById('gameOverModal').classList.add('hidden');
+            document.getElementById('gameOverModal').classList.remove('flex');
+            
+            // Clear feedback
+            document.getElementById('feedback').innerHTML = '';
+            
+            // Restart game
+            initGame();
+        }
+
+        // Start the game when page loads
+        window.onload = initGame;
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9728894ee5ee3c39',t:'MTc1NTc2MjU5My4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
